@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIリユースナビ - 手仕事とデジタルの融合</title>
+    
+    <!-- Google Fonts: Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#E65C00',     // 深みのある柿色
+                        'primary-light': '#FFA500', // 明るい蜜柑色
+                        secondary: '#7A8C56',   // 落ち着いた抹茶色
+                        gold: '#C5A059',        // くすんだゴールド
+                        base: '#FFFBF5',        // 温かみのあるオフホワイト
+                        text: '#4A4A4A',        // 温かいチャコールグレー
+                        'text-dark': '#2E2E2E',
+                        line: '#06C755',        // LINE Green
+                        'line-bg': '#89A9D5',   // LINE Talk Background Blue
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                    },
+                    backgroundImage: {
+                        'gradient-persimmon': 'linear-gradient(135deg, #E65C00 0%, #FFA500 100%)',
+                    },
+                    boxShadow: {
+                        'paper': '2px 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(197, 160, 89, 0.2)',
+                    },
+                    animation: {
+                        'spin-slow': 'spin 60s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- 全体質感：和紙/活版印刷風テクスチャ --- */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.08;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            mix-blend-mode: multiply;
+        }
+
+        /* --- 手書き風マーカーアンダーライン --- */
+        .marker-underline {
+            position: relative;
+            display: inline-block;
+            z-index: 1;
+        }
+        .marker-underline::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: -5%;
+            width: 110%;
+            height: 12px;
+            background: rgba(255, 165, 0, 0.4);
+            border-radius: 20% 80% 20% 80%;
+            transform: rotate(-1deg);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- グラスモーフィズム + 手書きゴールド枠 --- */
+        .craft-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 16px;
+            box-shadow: 4px 4px 20px rgba(0,0,0,0.05);
+            /* 外枠（ラフな線） */
+            border: 2px solid transparent; 
+        }
+        .craft-card::before {
+            /* 手書き風の二重線 */
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            right: 6px;
+            bottom: 6px;
+            border: 1px solid #C5A059; /* ゴールド */
+            border-radius: 12px;
+            pointer-events: none;
+            opacity: 0.6;
+            mask-image: url("data:image/svg+xml,%3Csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='0' y='0' width='100%25' height='100%25' fill='white' stroke='black' stroke-width='2' rx='12' /%3E%3C/svg%3E"); 
+        }
+        /* 四隅の装飾 */
+        .corner-deco {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #C5A059;
+            z-index: 10;
+        }
+        .corner-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+        .corner-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+        .corner-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+        .corner-br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+        /* --- 水彩風の滲み (Blobs) --- */
+        .watercolor-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(40px);
+            mix-blend-mode: multiply;
+            opacity: 0.6;
+            z-index: -1;
+            animation: breathe 8s infinite alternate ease-in-out;
+        }
+        @keyframes breathe {
+            0% { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(1.1) rotate(5deg); }
+        }
+
+        /* --- ちぎった紙の境界線 (Torn Paper Edge) --- */
+        .torn-paper-top {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background-color: transparent;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z' fill='%23FFFBF5'/%3E%3C/svg%3E");
+            background-size: cover;
+            transform: rotate(180deg);
+        }
+        .torn-paper-bottom {
+            position: absolute;
+            bottom: -30px;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z' fill='%23FFFBF5'/%3E%3C/svg%3E");
+            background-size: cover;
+        }
+
+        /* --- 手書き風破線囲み --- */
+        .dashed-box {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%23C5A059' stroke-width='2' stroke-dasharray='12%2c 12' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+        }
+
+        /* --- 手書きの星/ドットあしらい --- */
+        .deco-star {
+            position: absolute;
+            color: #C5A059;
+            font-size: 24px;
+            animation: twinkle 3s infinite ease-in-out;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #FFFBF5; }
+        ::-webkit-scrollbar-thumb { background: #C5A059; border-radius: 5px; }
+
+        /* LINE風UI用ユーティリティ */
+        .line-shadow {
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .chat-bubble {
+            position: relative;
+        }
+        .chat-bubble::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            width: 0;
+            height: 0;
+            border-style: solid;
+        }
+        .chat-bubble-left::before {
+            left: -6px;
+            border-width: 6px 8px 6px 0;
+            border-color: transparent #FFFFFF transparent transparent;
+        }
+        .chat-bubble-right::before {
+            right: -6px;
+            border-width: 6px 0 6px 8px;
+            border-color: transparent transparent transparent #99E588; /* ユーザー側の緑 */
+        }
+    </style>
+</head>
+<body class="font-sans text-text bg-base antialiased selection:bg-primary-light selection:text-white">
+
+    <!-- Header -->
+    <header class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-orange-100/50 shadow-sm">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <!-- ロゴマークを少し有機的に -->
+                <div class="w-10 h-10 bg-gradient-persimmon rounded-tl-xl rounded-br-xl rounded-tr-md rounded-bl-md flex items-center justify-center text-white font-black transform -rotate-2 shadow-lg">R</div>
+                <span class="text-xl font-bold tracking-tight text-text-dark">AIリユースナビ</span>
+            </div>
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-text">
+                <a href="#" class="hover:text-primary transition-colors relative group">
+                    機能
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                </a>
+                <a href="case-studies.html" class="hover:text-primary transition-colors relative group">
+                    導入事例
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                </a>
+                <a href="contact.html" class="hover:text-primary transition-colors relative group">
+                    Q&A
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                </a>
+                <a href="contact.html#form-section" class="bg-gradient-persimmon hover:opacity-90 text-white px-6 py-3 rounded-full transition-all shadow-paper transform hover:-translate-y-0.5 border-2 border-transparent">
+                    お問い合わせ
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 1. Hero Section (FV) -->
+    <section class="relative pt-36 pb-24 lg:pt-48 lg:pb-40 overflow-hidden">
+        <!-- Watercolor Backgrounds -->
+        <div class="watercolor-blob w-[600px] h-[600px] bg-orange-200 top-[-10%] right-[-10%]"></div>
+        <div class="watercolor-blob w-[400px] h-[400px] bg-yellow-200 bottom-[10%] left-[-5%] animation-delay-2000"></div>
+        
+        <!-- Organic Patterns (SVG) -->
+        <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(#C5A059 1px, transparent 1px); background-size: 32px 32px;"></div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+                
+                <!-- Text Area (Left) -->
+                <div class="lg:w-1/2 space-y-8 relative">
+                    <!-- Deco Stars -->
+                    <span class="deco-star top-[-30px] left-10">✦</span>
+                    <span class="deco-star bottom-20 right-10 text-xl">★</span>
+                    <span class="absolute top-0 right-10 w-3 h-3 bg-secondary rounded-full opacity-60"></span>
+
+                    <div class="inline-block bg-white/60 backdrop-blur border border-gold px-5 py-2 rounded-full text-primary-light text-sm font-bold tracking-wider shadow-sm rotate-1">
+                        <span class="text-secondary">✦</span> 自治体DXを加速する新スタンダード
+                    </div>
+                    
+                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-black leading-tight tracking-tight text-text-dark">
+                        リユース事業を<br>
+                        <span class="marker-underline text-primary">LINE上で効率化</span>
+                    </h1>
+                    
+                    <p class="text-lg md:text-xl text-text leading-relaxed font-medium">
+                        自治体・業者・住民をAIでつなぎ、<br class="hidden md:block">
+                        面倒な手続きをゼロへ。循環型社会への移行を加速させます。
+                    </p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-5 pt-6">
+                        <a href="contact.html#form-section" class="bg-gradient-persimmon text-white text-lg font-bold px-10 py-4 rounded-2xl shadow-paper transition-all transform hover:-translate-y-1 hover:rotate-1 text-center relative overflow-hidden group">
+                            <span class="relative z-10">お問い合わせはこちら</span>
+                            <div class="absolute inset-0 bg-white/20 transform -translate-x-full skew-x-12 group-hover:animate-shine"></div>
+                        </a>
+                        <a href="contact.html#form-section" class="bg-white border-2 border-gold/50 text-text-dark font-bold px-10 py-4 rounded-2xl transition-all text-center hover:bg-orange-50 hover:border-gold">
+                            資料ダウンロード
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Visual Area (Right) -->
+                <div class="lg:w-1/2 relative w-full">
+                    <!-- Dashed/Hand-drawn circle behind image -->
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[110%] h-[110%] border-2 border-gold/30 rounded-full border-dashed animate-spin-slow" style="animation-duration: 60s;"></div>
+                    
+                    <!-- Isometric Illustration Container -->
+                    <div class="relative z-10 w-full aspect-[4/3] bg-white rounded-2xl shadow-paper border-8 border-white overflow-hidden transform rotate-2 hover:rotate-0 transition-transform duration-500">
+                        <!-- Abstract City/Phone Illustration -->
+                        <div class="w-full h-full bg-[#FFFBF5] relative flex items-center justify-center overflow-hidden">
+                             <!-- Background Pattern -->
+                             <div class="absolute inset-0 opacity-10" style="background-image: repeating-linear-gradient(45deg, #C5A059 0, #C5A059 1px, transparent 0, transparent 50%); background-size: 20px 20px;"></div>
+                             
+                             <!-- SVG Illustration -->
+                            <svg class="w-4/5 h-4/5 drop-shadow-xl" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Base Platform with organic feel -->
+                                <path d="M200 270 C120 250 50 210 50 180 C50 140 120 120 200 120 C280 120 350 140 350 180 C350 220 280 250 200 270 Z" fill="#E65C00" fill-opacity="0.1" stroke="#E65C00" stroke-width="2" stroke-dasharray="5 5"/>
+                                <!-- Phone -->
+                                <rect x="160" y="70" width="80" height="160" rx="12" fill="white" stroke="#4A4A4A" stroke-width="3"/>
+                                <rect x="168" y="90" width="64" height="100" fill="#FFF5EB"/>
+                                <!-- Recycle Icon (Hand drawn style) -->
+                                <path d="M200 140 C210 130 220 135 220 145 M200 140 C190 130 180 135 180 145 M200 140 V 170" stroke="#E65C00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Floating Elements -->
+                                <circle cx="110" cy="160" r="15" fill="#7A8C56"/>
+                                <path d="M290 160 L310 160 L300 145 Z" fill="#C5A059"/>
+                                <path d="M160 250 Q200 260 240 250" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" opacity="0.3"/>
+                            </svg>
+
+                            <!-- Badge -->
+                            <div class="absolute bottom-6 right-6 bg-white/90 backdrop-blur px-4 py-2 rounded-lg shadow-lg text-sm font-bold text-primary border border-gold transform -rotate-2">
+                                <span class="text-gold">★</span> 自治体 × 住民
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Torn paper bottom -->
+        <div class="torn-paper-bottom"></div>
+    </section>
+
+    <!-- 2. Problems Section -->
+    <section class="py-24 bg-[#FFF8F0] relative">
+        <!-- Textures -->
+        <div class="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23000000\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="text-center mb-16 relative">
+                <span class="text-gold font-bold tracking-widest uppercase text-xs border-b border-gold pb-1">Problems</span>
+                <h2 class="text-3xl md:text-4xl font-black mt-4 text-text-dark">
+                    リユース業務で、<br class="md:hidden">こんなお悩みありませんか？
+                </h2>
+                <!-- Zigzag decorative line -->
+                <svg class="mx-auto mt-6 w-32 h-3" viewBox="0 0 100 10" fill="none">
+                    <path d="M0 5 L10 0 L20 5 L30 0 L40 5 L50 0 L60 5 L70 0 L80 5 L90 0 L100 5" stroke="#E65C00" stroke-width="2" fill="none"/>
+                </svg>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Card 1 -->
+                <div class="craft-card p-8 group transition-transform hover:-translate-y-2">
+                    <div class="corner-deco corner-tl"></div>
+                    <div class="corner-deco corner-br"></div>
+                    
+                    <div class="absolute -top-6 -left-4 w-12 h-12 bg-white rounded-full border-2 border-primary flex items-center justify-center shadow-md transform -rotate-12 z-20">
+                        <span class="text-3xl font-black text-primary" style="font-family: 'Comic Sans MS', cursive;">!</span>
+                    </div>
+
+                    <div class="h-40 flex items-center justify-center mb-4 relative">
+                        <!-- Hand-drawn circle background -->
+                        <svg class="absolute w-32 h-32 text-gray-100 fill-current z-0" viewBox="0 0 100 100">
+                            <path d="M50 10 C20 10 10 30 10 50 C10 80 30 90 50 90 C80 90 90 70 90 50 C90 20 70 10 50 10" stroke="#E5E7EB" stroke-width="4" stroke-dasharray="4 2" fill="#F3F4F6"/>
+                        </svg>
+                        <div class="relative z-10 text-5xl">📞</div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-4 text-text-dark text-center border-b-2 border-dashed border-gray-200 pb-2">電話対応に追われる</h3>
+                    <p class="text-text text-sm leading-relaxed text-center">
+                        粗大ごみの収集依頼や問い合わせの電話が鳴り止まず、職員のリソースが圧迫されている。
+                    </p>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="craft-card p-8 group transition-transform hover:-translate-y-2">
+                    <div class="corner-deco corner-tl"></div>
+                    <div class="corner-deco corner-br"></div>
+
+                    <div class="absolute -top-6 -left-4 w-12 h-12 bg-white rounded-full border-2 border-primary flex items-center justify-center shadow-md transform rotate-6 z-20">
+                        <span class="text-3xl font-black text-primary" style="font-family: 'Comic Sans MS', cursive;">!</span>
+                    </div>
+
+                    <div class="h-40 flex items-center justify-center mb-4 relative">
+                         <svg class="absolute w-32 h-32 text-gray-100 fill-current z-0" viewBox="0 0 100 100">
+                            <path d="M50 8 C25 12 8 30 12 55 C15 80 35 92 55 88 C80 85 92 65 88 45 C85 20 70 5 50 8" stroke="#E5E7EB" stroke-width="4" stroke-dasharray="4 2" fill="#F3F4F6"/>
+                        </svg>
+                        <div class="relative z-10 text-5xl">📋</div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-4 text-text-dark text-center border-b-2 border-dashed border-gray-200 pb-2">業者の選定が手間</h3>
+                    <p class="text-text text-sm leading-relaxed text-center">
+                        提携業者との調整や見積もりの比較がアナログで、マッチングに時間がかかりすぎている。
+                    </p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="craft-card p-8 group transition-transform hover:-translate-y-2">
+                    <div class="corner-deco corner-tl"></div>
+                    <div class="corner-deco corner-br"></div>
+
+                    <div class="absolute -top-6 -left-4 w-12 h-12 bg-white rounded-full border-2 border-primary flex items-center justify-center shadow-md transform -rotate-6 z-20">
+                        <span class="text-3xl font-black text-primary" style="font-family: 'Comic Sans MS', cursive;">!</span>
+                    </div>
+
+                    <div class="h-40 flex items-center justify-center mb-4 relative">
+                        <svg class="absolute w-32 h-32 text-gray-100 fill-current z-0" viewBox="0 0 100 100">
+                            <path d="M45 10 C20 15 5 35 10 60 C15 85 40 95 65 90 C90 85 95 60 90 35 C85 15 70 5 45 10" stroke="#E5E7EB" stroke-width="4" stroke-dasharray="4 2" fill="#F3F4F6"/>
+                        </svg>
+                        <div class="relative z-10 text-5xl">🗑️</div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-4 text-text-dark text-center border-b-2 border-dashed border-gray-200 pb-2">ゴミの増加</h3>
+                    <p class="text-text text-sm leading-relaxed text-center">
+                        リユースが進まず、結果としてゴミの量が増え続け、処分コストが増大している。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Features Section -->
+    <section id="features" class="py-24 relative overflow-hidden bg-base">
+        <div class="torn-paper-top"></div>
+        
+        <!-- Background Organic Veins -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+             <svg width="100%" height="100%">
+                <path d="M0 100 Q 300 50 600 100 T 1200 100" stroke="#7A8C56" stroke-width="2" fill="none"/>
+                <path d="M0 300 Q 300 250 600 300 T 1200 300" stroke="#7A8C56" stroke-width="2" fill="none"/>
+                <path d="M0 500 Q 300 450 600 500 T 1200 500" stroke="#7A8C56" stroke-width="2" fill="none"/>
+             </svg>
+        </div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="text-center mb-16">
+                <span class="text-gold font-bold tracking-widest uppercase text-xs border-b border-gold pb-1">Three Pillars</span>
+                <h2 class="text-3xl md:text-4xl font-black text-text-dark mt-4">
+                    <span class="bg-primary/10 px-4 py-1 rounded-full transform -skew-x-12 inline-block">3つの柱</span>で課題を解決
+                </h2>
+                <svg class="mx-auto mt-6 w-32 h-3" viewBox="0 0 100 10" fill="none">
+                    <path d="M0 5 L10 0 L20 5 L30 0 L40 5 L50 0 L60 5 L70 0 L80 5 L90 0 L100 5" stroke="#E65C00" stroke-width="2" fill="none"/>
+                </svg>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="craft-card p-8 group hover:bg-white transition-colors">
+                    <div class="absolute top-0 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-gold rounded-b-lg"></div>
+                    <div class="mb-6 w-16 h-16 bg-gradient-persimmon rounded-2xl flex items-center justify-center text-white shadow-lg mx-auto transform -rotate-3 group-hover:rotate-0 transition-transform">
+                        <i data-lucide="camera" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3 text-center text-text-dark">LINE上で<br>オンライン出品</h3>
+                    <p class="text-text text-sm leading-relaxed text-center">
+                        住民は写真を撮ってLINEで送るだけ。専用アプリのDL不要で、圧倒的な利用率を実現します。
+                    </p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="craft-card p-8 group hover:bg-white transition-colors">
+                    <div class="absolute top-0 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-gold rounded-b-lg"></div>
+                    <div class="mb-6 w-16 h-16 bg-gradient-persimmon rounded-2xl flex items-center justify-center text-white shadow-lg mx-auto transform rotate-2 group-hover:rotate-0 transition-transform">
+                        <i data-lucide="message-circle-code" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3 text-center text-text-dark">リユース業者からの<br>オファー受信</h3>
+                    <p class="text-text text-sm leading-relaxed text-center">
+                        AIが一次情報を整理し、登録業者へ自動打診。最適な買取価格や引取条件が届きます。
+                    </p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="craft-card p-8 group hover:bg-white transition-colors">
+                    <div class="absolute top-0 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-gold rounded-b-lg"></div>
+                    <div class="mb-6 w-16 h-16 bg-gradient-persimmon rounded-2xl flex items-center justify-center text-white shadow-lg mx-auto transform -rotate-1 group-hover:rotate-0 transition-transform">
+                        <i data-lucide="layout-dashboard" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3 text-center text-text-dark">取引完了までの<br>ワンストップ管理</h3>
+                    <p class="text-text text-sm leading-relaxed text-center">
+                        進捗状況はダッシュボードで一元管理。自治体側の管理工数を最小限に抑えます。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Product Demo Section (LINE UI) -->
+    <section class="py-24 bg-[#FFFBF5] overflow-hidden relative border-t-4 border-dashed border-gold/20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <span class="text-gold font-bold tracking-widest uppercase text-xs border-b border-gold pb-1">How It Works</span>
+                <h2 class="text-3xl md:text-4xl font-black text-text-dark mt-4 mb-4">使い方は簡単、LINEで完結</h2>
+                <p class="text-text">複雑な操作は一切不要。いつものLINEでリユースが始まります。</p>
+                <svg class="mx-auto mt-6 w-32 h-3" viewBox="0 0 100 10" fill="none">
+                    <path d="M0 5 L10 0 L20 5 L30 0 L40 5 L50 0 L60 5 L70 0 L80 5 L90 0 L100 5" stroke="#E65C00" stroke-width="2" fill="none"/>
+                </svg>
+            </div>
+
+            <!-- Dashed Box Container for Phones -->
+            <div class="dashed-box p-6 md:p-10 relative max-w-7xl mx-auto rounded-[32px] overflow-visible">
+                
+                <!-- "POINT" Handwritten Annotation（点線枠に重なり、一番左のスマホ左上に配置） -->
+                <div class="absolute -top-3 left-4 md:left-6 bg-white border-2 border-primary text-primary font-bold px-4 py-2 transform -rotate-2 shadow-md rounded-lg z-20 whitespace-nowrap">
+                    ここがポイント！ <span class="text-xl">👉</span>
+                </div>
+
+                <div class="flex flex-col lg:flex-row justify-center items-end gap-6 lg:gap-2 xl:gap-4">
+                    
+                    <!-- Phone 1: 分別・出し方案内（ジグザグ: 上） -->
+                    <div class="relative w-56 shrink-0 flex flex-col items-center lg:translate-y-0">
+                         <div class="absolute -top-10 text-primary text-xs font-bold px-3 py-1 bg-white border border-gold rounded-full shadow-sm whitespace-nowrap z-20">
+                            1. 分別検索 🔍
+                        </div>
+                        <div class="bg-text-dark rounded-[2rem] p-2 shadow-2xl w-full">
+                            <div class="bg-white rounded-[1.8rem] overflow-hidden h-[400px] border border-gray-100 flex flex-col relative">
+                                <!-- App Header -->
+                                <div class="bg-white border-b h-12 w-full flex items-center justify-between px-3 text-[#2D3345] text-xs font-bold z-10">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                    <span>AIごみナビ</span>
+                                    <div class="flex gap-2">
+                                        <i data-lucide="search" class="w-4 h-4"></i>
+                                        <i data-lucide="menu" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <!-- Chat Area -->
+                                <div class="flex-1 bg-line-bg p-2 space-y-3 overflow-y-auto text-[10px]">
+                                    <!-- Date -->
+                                    <div class="text-center text-white/80 text-[9px] mb-2">14:41</div>
+                                    
+                                    <!-- Image sent by user -->
+                                    <div class="flex justify-end">
+                                        <div class="relative">
+                                            <div class="w-32 h-24 bg-gray-200 rounded-lg overflow-hidden border border-gray-300">
+                                                <!-- Placeholder for vacuum cleaner -->
+                                                <div class="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400">
+                                                    <img src="https://placehold.co/128x96/e2e8f0/64748b?text=掃除機" alt="掃除機" class="object-cover w-full h-full">
+                                                </div>
+                                            </div>
+                                            <span class="absolute bottom-1 right-1 text-[8px] text-white bg-black/30 px-1 rounded">Read</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- AI Response Card -->
+                                    <div class="flex items-start gap-1">
+                                        <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-[8px]">AI</div>
+                                        <div class="bg-white rounded-lg p-0 overflow-hidden shadow-sm max-w-[90%] border border-gray-100">
+                                            <div class="bg-blue-500 h-1"></div>
+                                            <div class="p-2 space-y-1">
+                                                <p class="font-bold text-[11px]">品名:<br><span class="font-normal">掃除機</span></p>
+                                                <p class="font-bold text-[11px]">カテゴリー:<br><span class="font-normal">粗大ごみ</span></p>
+                                                <hr class="border-dashed my-1">
+                                                <p class="leading-tight text-gray-600">・出し方は、1.収集 2.持込み の2通りです。<br>・電話またはインターネットによる事前申込が必要です。</p>
+                                                <p class="text-[8px] text-gray-400 mt-1">※指定収集袋は使えません。</p>
+                                            </div>
+                                            <div class="bg-gray-50 p-2 text-center text-blue-500 font-bold border-t">
+                                                収集をご希望の方
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <svg class="hidden lg:block w-6 h-6 text-gold flex-shrink-0 self-center lg:mt-12" viewBox="0 0 50 20" fill="none">
+                        <path d="M0 10 Q 25 0 50 10" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2"/>
+                    </svg>
+
+                    <!-- Phone 2: 査定依頼（ジグザグ: 下） -->
+                    <div class="relative w-56 shrink-0 flex flex-col items-center lg:translate-y-8">
+                         <div class="absolute -top-10 text-primary text-xs font-bold px-3 py-1 bg-white border border-gold rounded-full shadow-sm whitespace-nowrap z-20">
+                            2. AI査定・依頼 🤖
+                        </div>
+                        <div class="bg-text-dark rounded-[2rem] p-2 shadow-2xl w-full">
+                            <div class="bg-white rounded-[1.8rem] overflow-hidden h-[400px] border border-gray-100 flex flex-col relative">
+                                <div class="bg-white border-b h-12 w-full flex items-center justify-between px-3 text-[#2D3345] text-xs font-bold z-10">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                    <span>AIごみナビ</span>
+                                    <div class="flex gap-2">
+                                        <i data-lucide="search" class="w-4 h-4"></i>
+                                        <i data-lucide="menu" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-1 bg-line-bg p-2 space-y-3 text-[10px] overflow-y-auto">
+                                    <!-- Warning Bubble -->
+                                    <div class="bg-white p-2 rounded-lg line-shadow text-gray-600 max-w-[95%] mx-auto">
+                                        <p class="font-bold mb-1">注意事項：</p>
+                                        <ul class="list-disc list-inside space-y-0.5">
+                                            <li>315円（収集の場合）40cm未満は「燃やせないごみ」に出してください。</li>
+                                            <li>ホース・ノズルは長さが半分以上入る指定収集袋に入れて出す。</li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- AI Question -->
+                                    <div class="flex items-start gap-1">
+                                        <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-[8px]">AI</div>
+                                        <div class="bg-white p-2 rounded-lg rounded-tl-none line-shadow max-w-[85%] chat-bubble chat-bubble-left">
+                                            📸 この品物、リユース査定しますか？<br>
+                                            👉【はい】でオファーが届きます✨
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- User Answer -->
+                                    <div class="flex justify-end items-end gap-1">
+                                        <span class="text-[8px] text-white/80 mb-1">12:02</span>
+                                        <div class="bg-[#99E588] p-2 rounded-lg rounded-tr-none line-shadow chat-bubble chat-bubble-right">
+                                            はい
+                                        </div>
+                                    </div>
+
+                                    <!-- AI Confirm -->
+                                    <div class="flex items-start gap-1">
+                                        <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-[8px]">AI</div>
+                                        <div class="bg-white p-2 rounded-lg rounded-tl-none line-shadow max-w-[85%] chat-bubble chat-bubble-left">
+                                            🔔 査定依頼を受け付けました！<br>
+                                            複数業者からのオファーをお待ちください✨
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <svg class="hidden lg:block w-6 h-6 text-gold flex-shrink-0 self-center lg:-mt-8" viewBox="0 0 50 20" fill="none">
+                        <path d="M0 10 Q 25 0 50 10" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2"/>
+                    </svg>
+
+                    <!-- Phone 3: オファー一覧（ジグザグ: 上） -->
+                    <div class="relative w-56 shrink-0 flex flex-col items-center lg:translate-y-0">
+                        <div class="absolute -top-10 text-primary text-xs font-bold px-3 py-1 bg-white border border-gold rounded-full shadow-sm whitespace-nowrap z-20">
+                            3. オファー受信 💰
+                        </div>
+                        <div class="bg-text-dark rounded-[2rem] p-2 shadow-2xl w-full">
+                            <div class="bg-white rounded-[1.8rem] overflow-hidden h-[400px] border border-gray-100 flex flex-col relative">
+                                <div class="bg-white border-b h-12 w-full flex items-center justify-between px-3 text-[#2D3345] text-xs font-bold z-10">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                    <span>AIごみナビ</span>
+                                    <div class="flex gap-2">
+                                        <i data-lucide="search" class="w-4 h-4"></i>
+                                        <i data-lucide="menu" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-1 bg-line-bg p-2 flex items-center overflow-hidden">
+                                    <!-- Carousel Container -->
+                                    <div class="flex gap-2 overflow-visible pl-1">
+                                        <!-- Card 1 (Main) -->
+                                        <div class="w-44 bg-white rounded-xl overflow-hidden shadow-lg shrink-0 flex flex-col">
+                                            <div class="h-24 bg-gray-700 relative">
+                                                <div class="absolute inset-0 flex items-center justify-center text-white/50 font-bold text-lg">REUSE STORE</div>
+                                                <div class="absolute top-2 left-2 bg-green-500 text-white text-[8px] px-1 rounded">AI</div>
+                                            </div>
+                                            <div class="p-2 space-y-1">
+                                                <h4 class="font-bold text-xs">グリーンリサイクル</h4>
+                                                <div class="flex items-center gap-1 text-[10px]">
+                                                    <span class="text-yellow-400">★★★★</span>
+                                                    <span class="text-gray-400">4.0 (195)</span>
+                                                </div>
+                                                <p class="text-[9px] text-gray-500">オファー金額</p>
+                                                <p class="text-base font-bold">¥3,000円</p>
+                                                <div class="text-[8px] text-gray-500">
+                                                    <p>店舗住所　新宿区西新宿10-20-30</p>
+                                                    <p>受付期限　2025年10月28日まで</p>
+                                                </div>
+                                                <div class="space-y-1 mt-2">
+                                                    <button class="w-full bg-blue-50 text-blue-600 font-bold py-1 rounded text-[10px]">電話する</button>
+                                                    <button class="w-full bg-gray-100 text-gray-600 font-bold py-1 rounded text-[10px]">店舗詳細はこちら</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- Card 2 (Partial) -->
+                                        <div class="w-44 bg-white rounded-xl overflow-hidden shadow-lg shrink-0 opacity-50">
+                                            <div class="h-24 bg-gray-300"></div>
+                                            <div class="p-2">
+                                                <h4 class="font-bold text-xs">グリーン...</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <svg class="hidden lg:block w-6 h-6 text-gold flex-shrink-0 self-center lg:mt-12" viewBox="0 0 50 20" fill="none">
+                        <path d="M0 10 Q 25 0 50 10" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2"/>
+                    </svg>
+
+                    <!-- Phone 4: 取引完了（ジグザグ: 下） -->
+                    <div class="relative w-56 shrink-0 flex flex-col items-center lg:translate-y-8">
+                        <div class="absolute -top-10 text-primary text-xs font-bold px-3 py-1 bg-white border border-gold rounded-full shadow-sm whitespace-nowrap z-20">
+                            4. 取引成立 🎉
+                        </div>
+                        <div class="bg-text-dark rounded-[2rem] p-2 shadow-2xl w-full">
+                            <div class="bg-white rounded-[1.8rem] overflow-hidden h-[400px] border border-gray-100 flex flex-col relative">
+                                <div class="bg-white border-b h-12 w-full flex items-center justify-between px-3 text-[#2D3345] text-xs font-bold z-10">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                    <span>AIごみナビ</span>
+                                    <div class="flex gap-2">
+                                        <i data-lucide="search" class="w-4 h-4"></i>
+                                        <i data-lucide="menu" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-1 bg-line-bg p-2 space-y-3 text-[10px] overflow-y-auto">
+                                    <!-- Completion Message -->
+                                    <div class="flex items-start gap-1">
+                                        <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-[8px]">AI</div>
+                                        <div class="bg-white p-2 rounded-lg rounded-tl-none line-shadow max-w-[85%] chat-bubble chat-bubble-left">
+                                            ✅ 以下の内容でリユース取引が完了しました！
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Completion Card -->
+                                    <div class="bg-white rounded-xl overflow-hidden shadow-lg mx-auto w-[90%]">
+                                        <div class="h-32 bg-gray-200">
+                                            <img src="https://placehold.co/128x96/e2e8f0/64748b?text=掃除機" alt="掃除機" class="object-cover w-full h-full">
+                                        </div>
+                                        <div class="p-3 space-y-1">
+                                            <h4 class="font-bold text-xs">グリーンリサイクル</h4>
+                                            <div class="flex items-center gap-1 text-[10px]">
+                                                <span class="text-yellow-400">★★★★</span>
+                                                <span class="text-gray-400">4.0 (195)</span>
+                                            </div>
+                                            <p class="text-[9px] text-gray-500 mt-2">買取価格</p>
+                                            <p class="text-lg font-bold text-text-dark">¥3,200円</p>
+                                            <div class="flex justify-between text-[8px] text-gray-500">
+                                                <span>受付日時</span>
+                                                <span>2025/09/25 14:20</span>
+                                            </div>
+                                            <button class="w-full mt-3 bg-blue-50 text-blue-600 font-bold py-2 rounded-lg text-[10px]">レビューを入力する</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Benefits Section -->
+    <section class="py-24 bg-[#FFF8F0] relative overflow-hidden">
+        <!-- Organic Blobs Background -->
+        <div class="absolute top-0 right-0 w-full h-full opacity-30 pointer-events-none overflow-hidden">
+            <div class="watercolor-blob w-[500px] h-[500px] bg-secondary top-[-100px] right-[-100px] opacity-20"></div>
+            <div class="watercolor-blob w-[500px] h-[500px] bg-gold bottom-[-100px] left-[-100px] opacity-20"></div>
+        </div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="text-center mb-16">
+                <span class="text-gold font-bold tracking-widest uppercase text-xs border-b border-gold pb-1">Benefits</span>
+                <h2 class="text-3xl md:text-4xl font-black text-text-dark mt-4">導入によって実現する未来</h2>
+                <svg class="mx-auto mt-6 w-32 h-3" viewBox="0 0 100 10" fill="none">
+                    <path d="M0 5 L10 0 L20 5 L30 0 L40 5 L50 0 L60 5 L70 0 L80 5 L90 0 L100 5" stroke="#E65C00" stroke-width="2" fill="none"/>
+                </svg>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Benefit 1 -->
+                <div class="flex flex-col items-center text-center group">
+                    <!-- Emblem Style Icon -->
+                    <div class="w-36 h-36 relative mb-6">
+                        <svg class="absolute inset-0 w-full h-full text-secondary animate-spin-slow" style="animation-duration: 20s;" viewBox="0 0 100 100">
+                             <path d="M50 0 L55 10 L65 5 L65 15 L75 15 L70 25 L80 30 L75 40 L85 50 L75 60 L80 70 L70 75 L75 85 L65 85 L65 95 L55 90 L50 100 L45 90 L35 95 L35 85 L25 85 L30 75 L20 70 L25 60 L15 50 L25 40 L20 30 L30 25 L25 15 L35 15 L35 5 L45 10 Z" fill="#7A8C56" opacity="0.1"/>
+                        </svg>
+                        <div class="absolute inset-2 rounded-full border-4 border-double border-secondary/30 flex items-center justify-center bg-white shadow-paper transform group-hover:scale-105 transition-transform">
+                            <i data-lucide="trending-up" class="w-12 h-12 text-secondary"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2 text-text-dark">リユース率の向上</h3>
+                    <p class="text-text text-sm">手軽さが利用を促進し、<br>地域全体のリユース意識を変革。</p>
+                </div>
+
+                <!-- Benefit 2 -->
+                <div class="flex flex-col items-center text-center group">
+                    <div class="w-36 h-36 relative mb-6">
+                         <svg class="absolute inset-0 w-full h-full text-primary animate-spin-slow" style="animation-duration: 25s; animation-direction: reverse;" viewBox="0 0 100 100">
+                             <path d="M50 0 L55 10 L65 5 L65 15 L75 15 L70 25 L80 30 L75 40 L85 50 L75 60 L80 70 L70 75 L75 85 L65 85 L65 95 L55 90 L50 100 L45 90 L35 95 L35 85 L25 85 L30 75 L20 70 L25 60 L15 50 L25 40 L20 30 L30 25 L25 15 L35 15 L35 5 L45 10 Z" fill="#E65C00" opacity="0.1"/>
+                        </svg>
+                        <div class="absolute inset-2 rounded-full border-4 border-double border-primary/30 flex items-center justify-center bg-white shadow-paper transform group-hover:scale-105 transition-transform">
+                            <i data-lucide="trash-2" class="w-12 h-12 text-primary"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2 text-text-dark">ごみ削減量の増加</h3>
+                    <p class="text-text text-sm">焼却処分される粗大ごみを減らし、<br>環境負荷と処分コストを削減。</p>
+                </div>
+
+                <!-- Benefit 3 -->
+                <div class="flex flex-col items-center text-center group">
+                    <div class="w-36 h-36 relative mb-6">
+                        <svg class="absolute inset-0 w-full h-full text-gold animate-spin-slow" style="animation-duration: 22s;" viewBox="0 0 100 100">
+                             <path d="M50 0 L55 10 L65 5 L65 15 L75 15 L70 25 L80 30 L75 40 L85 50 L75 60 L80 70 L70 75 L75 85 L65 85 L65 95 L55 90 L50 100 L45 90 L35 95 L35 85 L25 85 L30 75 L20 70 L25 60 L15 50 L25 40 L20 30 L30 25 L25 15 L35 15 L35 5 L45 10 Z" fill="#C5A059" opacity="0.1"/>
+                        </svg>
+                        <div class="absolute inset-2 rounded-full border-4 border-double border-gold/30 flex items-center justify-center bg-white shadow-paper transform group-hover:scale-105 transition-transform">
+                            <i data-lucide="recycle" class="w-12 h-12 text-gold"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2 text-text-dark">循環型社会の実現</h3>
+                    <p class="text-text text-sm">自治体主導の新しいエコシステムで、<br>持続可能な街づくりへ。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Footer CTA -->
+    <section class="bg-primary relative text-center overflow-hidden">
+        <!-- Texture overlay -->
+        <div class="absolute inset-0 opacity-20 mix-blend-multiply" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noiseFilter\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noiseFilter)\'/%3E%3C/svg%3E');"></div>
+        
+        <div class="torn-paper-top" style="transform: rotate(180deg) scaleY(-1);"></div>
+
+        <div class="py-24 px-6 relative z-10">
+            <h2 class="text-3xl md:text-5xl font-black text-white mb-6 drop-shadow-md">
+                まずは無料相談から
+            </h2>
+            <p class="text-white/90 text-lg mb-10 max-w-2xl mx-auto font-medium">
+                現状の課題ヒアリングから、導入シミュレーションまで。<br>
+                専任のコンサルタントが丁寧にご案内します。
+            </p>
+            <a href="contact.html#form-section" class="inline-flex items-center gap-3 bg-[#FFFBF5] text-primary text-xl font-bold px-12 py-5 rounded-full shadow-2xl border-4 border-white/20 hover:scale-105 transition-all duration-300 group">
+                <i data-lucide="mail" class="w-6 h-6 group-hover:rotate-12 transition-transform"></i>
+                お問い合わせ・資料請求
+            </a>
+            <p class="mt-6 text-white/80 text-sm">
+                ※ 自治体様・企業様向けのサービスです。
+            </p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-text-dark text-white/60 py-12 text-sm border-t border-white/10 relative">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-white/10 rounded flex items-center justify-center text-white font-bold font-serif">R</div>
+                    <span class="text-white font-bold tracking-widest">AI REUSE NAVI</span>
+                </div>
+                <div class="flex gap-6">
+                    <a href="#" class="hover:text-gold transition-colors">運営会社</a>
+                    <a href="#" class="hover:text-gold transition-colors">プライバシーポリシー</a>
+                    <a href="#" class="hover:text-gold transition-colors">利用規約</a>
+                </div>
+                <div class="text-xs font-serif text-white/40">
+                    &copy; 2024 AI Reuse Navi. All Rights Reserved.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Icon Initialization -->
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

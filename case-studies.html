@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>導入事例 - AIリユースナビ</title>
+    
+    <!-- Google Fonts: Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind Configuration（TOPと統一） -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#E65C00',
+                        'primary-light': '#FFA500',
+                        secondary: '#7A8C56',
+                        gold: '#C5A059',
+                        base: '#FFFBF5',
+                        text: '#4A4A4A',
+                        'text-dark': '#2E2E2E',
+                        line: '#06C755',
+                        'line-bg': '#89A9D5',
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                    },
+                    backgroundImage: {
+                        'gradient-persimmon': 'linear-gradient(135deg, #E65C00 0%, #FFA500 100%)',
+                    },
+                    boxShadow: {
+                        'paper': '2px 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(197, 160, 89, 0.2)',
+                    },
+                    animation: {
+                        'spin-slow': 'spin 60s linear infinite',
+                        'wiggle': 'wiggle 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- 全体質感：和紙/活版印刷風テクスチャ（TOPと統一） --- */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.08;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            mix-blend-mode: multiply;
+        }
+
+        /* --- 手書き風マーカーアンダーライン（TOPと統一） --- */
+        .marker-underline {
+            position: relative;
+            display: inline-block;
+            z-index: 1;
+        }
+        .marker-underline::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: -5%;
+            width: 110%;
+            height: 12px;
+            background: rgba(255, 165, 0, 0.4);
+            border-radius: 20% 80% 20% 80%;
+            transform: rotate(-1deg);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- グラスモーフィズム + 手書きゴールド二重枠（導入事例カード用・そのまま） --- */
+        .case-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1);
+            padding: 6px;
+            height: 100%;
+            transition: transform 0.3s ease;
+        }
+        .case-card:hover {
+            transform: translateY(-4px);
+        }
+        
+        .case-card-inner {
+            position: relative;
+            border: 2px solid #C5A059;
+            border-radius: 4px;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.6);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .case-card-inner::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid #C5A059;
+            border-radius: 2px;
+            opacity: 0.6;
+            pointer-events: none;
+            z-index: 20; 
+        }
+
+        .corner-deco {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            z-index: 30;
+        }
+        .corner-tl { 
+            top: -2px; left: -2px; 
+            border-top: 5px solid #C5A059; border-left: 5px solid #C5A059; 
+        }
+        .corner-tr { 
+            top: -2px; right: -2px; 
+            border-top: 5px solid #C5A059; border-right: 5px solid #C5A059; 
+        }
+        .corner-bl { 
+            bottom: -2px; left: -2px; 
+            border-bottom: 5px solid #C5A059; border-left: 5px solid #C5A059; 
+        }
+        .corner-br { 
+            bottom: -2px; right: -2px; 
+            border-bottom: 5px solid #C5A059; border-right: 5px solid #C5A059; 
+        }
+
+        /* --- ちぎった紙の境界線（TOPと同一） --- */
+        .torn-paper-top {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background-color: transparent;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z' fill='%23FFFBF5'/%3E%3C/svg%3E");
+            background-size: cover;
+            transform: rotate(180deg);
+        }
+        .torn-paper-bottom {
+            position: absolute;
+            bottom: -30px;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z' fill='%23FFFBF5'/%3E%3C/svg%3E");
+            background-size: cover;
+        }
+
+        /* カスタムスクロールバー（TOPと統一） */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #FFFBF5; }
+        ::-webkit-scrollbar-thumb { background: #C5A059; border-radius: 5px; }
+
+        /* 数値エンブレム背景（カード内・そのまま） */
+        .emblem-bg {
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 0 L60 20 L80 15 L80 35 L100 50 L80 65 L80 85 L60 80 L50 100 L40 80 L20 85 L20 65 L0 50 L20 35 L20 15 L40 20 Z' fill='%23FFF' stroke='%23C5A059' stroke-width='1' fill-opacity='0.8'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+        }
+    </style>
+</head>
+<body class="font-sans text-text bg-base antialiased selection:bg-primary-light selection:text-white">
+
+    <!-- Header（TOPと統一・導入事例をカレントに） -->
+    <header class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-orange-100/50 shadow-sm">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="ai-reuse-navi.html" class="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <div class="w-10 h-10 bg-gradient-persimmon rounded-tl-xl rounded-br-xl rounded-tr-md rounded-bl-md flex items-center justify-center text-white font-black transform -rotate-2 shadow-lg">R</div>
+                <span class="text-xl font-bold tracking-tight text-text-dark">AIリユースナビ</span>
+            </a>
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-text">
+                <a href="ai-reuse-navi.html#features" class="hover:text-primary transition-colors relative group">
+                    機能
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                </a>
+                <a href="case-studies.html" class="text-primary font-bold relative">
+                    導入事例
+                    <span class="absolute -bottom-1 left-0 w-full h-0.5 bg-primary"></span>
+                </a>
+                <a href="contact.html" class="hover:text-primary transition-colors relative group">
+                    Q&A
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                </a>
+                <a href="contact.html#form-section" class="bg-gradient-persimmon hover:opacity-90 text-white px-6 py-3 rounded-full transition-all shadow-paper transform hover:-translate-y-0.5 border-2 border-transparent">
+                    お問い合わせ
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 1. Hero Section -->
+    <section class="relative pt-36 pb-20 overflow-hidden">
+        <div class="absolute inset-0 opacity-15 pointer-events-none">
+             <svg width="100%" height="100%" viewBox="0 0 800 600">
+                <circle cx="100" cy="100" r="150" fill="none" stroke="#C5A059" stroke-width="0.5" stroke-dasharray="4 4" />
+                <circle cx="700" cy="500" r="200" fill="none" stroke="#7A8C56" stroke-width="0.5" />
+                <path d="M0,300 Q200,250 400,300 T800,300" fill="none" stroke="#E65C00" stroke-width="0.5" stroke-opacity="0.3" />
+             </svg>
+        </div>
+
+        <div class="container mx-auto px-6 relative z-10 text-center">
+            <span class="absolute top-20 left-1/4 text-2xl text-gold animate-wiggle">✦</span>
+            <span class="absolute top-1/4 right-1/3 text-lg text-primary/50">●</span>
+            <span class="absolute bottom-10 right-1/4 text-xl text-primary animate-bounce">★</span>
+            <span class="absolute bottom-20 left-1/3 text-sm text-gold/60">●</span>
+
+            <span class="text-gold font-bold tracking-widest uppercase text-sm border-b border-gold pb-1 mb-6 inline-block">Case Studies</span>
+            <h1 class="text-4xl md:text-5xl font-black leading-tight tracking-tight text-text-dark mb-8">
+                <span class="marker-underline text-text-dark">導入事例</span>
+            </h1>
+            <p class="text-lg text-text leading-relaxed font-medium max-w-2xl mx-auto">
+                自治体様・企業様の課題解決事例をご紹介します。<br>
+                現場の生の声と、確かな数字で見る改革の軌跡。
+            </p>
+        </div>
+        
+        <div class="torn-paper-bottom"></div>
+    </section>
+
+    <!-- 2. Case Studies Grid -->
+    <section class="py-24 bg-[#FFF8F0] relative">
+        <div class="absolute inset-0 opacity-5 pointer-events-none" style="background-image: radial-gradient(#4A4A4A 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="grid lg:grid-cols-2 gap-12">
+                
+                <!-- Case 1: A市 -->
+                <article class="case-card">
+                    <div class="case-card-inner">
+                        <div class="corner-deco corner-tl"></div>
+                        <div class="corner-deco corner-tr"></div>
+                        <div class="corner-deco corner-bl"></div>
+                        <div class="corner-deco corner-br"></div>
+
+                        <div class="w-full aspect-video overflow-hidden relative border-b-2 border-gold/50">
+                            <img src="https://placehold.co/800x450/e2e8f0/64748b?text=A市担当者様" alt="A市担当者様" class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700">
+                            <div class="absolute bottom-0 left-0 bg-gradient-to-t from-black/50 to-transparent w-full h-1/3"></div>
+                        </div>
+
+                        <div class="p-8 flex flex-col flex-grow">
+                            <div class="mb-6">
+                                <h2 class="text-2xl font-black text-text-dark flex items-center gap-2">
+                                    A市
+                                    <span class="text-sm font-normal text-text-dark/70 bg-white border border-gold/30 px-2 py-0.5 rounded-full ml-2">環境部 資源循環課</span>
+                                </h2>
+                            </div>
+
+                            <div class="mb-8 bg-white/40 p-4 rounded-lg border-l-4 border-primary">
+                                <h3 class="flex items-center gap-2 text-base font-bold text-primary mb-2">
+                                    <span class="flex items-center justify-center w-5 h-5 bg-primary text-white rounded-full text-xs font-black" style="font-family: 'Comic Sans MS', cursive;">!</span>
+                                    導入前の課題
+                                </h3>
+                                <p class="text-sm text-text font-medium leading-relaxed">
+                                    粗大ごみ受付の電話が殺到し、職員が対応に忙殺されていた。また、リユース可能な家具も廃棄され、処分コストが増大していた。
+                                </p>
+                            </div>
+
+                            <div class="flex-grow flex flex-col">
+                                <h3 class="flex items-center gap-2 text-lg font-bold text-secondary border-b-2 border-dashed border-secondary/30 pb-1 mb-4 inline-block self-start">
+                                    <span class="flex items-center justify-center w-5 h-5 bg-secondary text-white rounded-full text-xs font-black" style="font-family: 'Comic Sans MS', cursive;">✓</span>
+                                    導入効果とその後
+                                </h3>
+                                <div class="text-sm text-text leading-relaxed mb-6">
+                                    <p>
+                                        LINEへのAIリユースナビ導入により、住民自身で手続きが完結するフローを構築。導入からわずか半年で、<span class="bg-yellow-100 font-bold px-1">電話対応の負担が劇的に軽減</span>されました。
+                                        担当者様からは「本来の業務に集中できる」との声をいただき、市民からも「便利になった」と好評で、<span class="bg-yellow-100 font-bold px-1">リユースへの意識改革</span>が着実に進んでいます。
+                                    </p>
+                                </div>
+                                
+                                <div class="flex justify-center items-center gap-4 mt-auto pt-4">
+                                    <div class="flex flex-col items-center justify-center w-32 h-32 emblem-bg relative">
+                                        <span class="text-[10px] font-bold text-text-dark/60 mt-2">リユース率</span>
+                                        <span class="text-2xl font-black text-primary">150<span class="text-sm">%</span></span>
+                                        <span class="text-xs font-bold text-primary border-t border-primary/30 pt-1">UP!</span>
+                                    </div>
+                                    <div class="text-gold text-2xl animate-pulse">×</div>
+                                    <div class="flex flex-col items-center justify-center w-32 h-32 emblem-bg relative">
+                                        <span class="text-[10px] font-bold text-text-dark/60">電話対応</span>
+                                        <span class="text-2xl font-black text-secondary">70<span class="text-sm">%</span></span>
+                                        <span class="text-xs font-bold text-secondary border-t border-secondary/30 pt-1">削減</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Case 2: 株式会社C -->
+                <article class="case-card">
+                    <div class="case-card-inner">
+                        <div class="corner-deco corner-tl"></div>
+                        <div class="corner-deco corner-tr"></div>
+                        <div class="corner-deco corner-bl"></div>
+                        <div class="corner-deco corner-br"></div>
+
+                        <div class="w-full aspect-video overflow-hidden relative border-b-2 border-gold/50">
+                            <img src="https://placehold.co/800x450/e2e8f0/64748b?text=株式会社C担当者様" alt="株式会社C担当者様" class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700">
+                            <div class="absolute bottom-0 left-0 bg-gradient-to-t from-black/50 to-transparent w-full h-1/3"></div>
+                        </div>
+
+                        <div class="p-8 flex flex-col flex-grow">
+                            <div class="mb-6">
+                                <h2 class="text-2xl font-black text-text-dark flex items-center gap-2">
+                                    株式会社C
+                                    <span class="text-sm font-normal text-text-dark/70 bg-white border border-gold/30 px-2 py-0.5 rounded-full ml-2">リユース事業部</span>
+                                </h2>
+                            </div>
+
+                            <div class="mb-8 bg-white/40 p-4 rounded-lg border-l-4 border-primary">
+                                <h3 class="flex items-center gap-2 text-base font-bold text-primary mb-2">
+                                    <span class="flex items-center justify-center w-5 h-5 bg-primary text-white rounded-full text-xs font-black" style="font-family: 'Comic Sans MS', cursive;">!</span>
+                                    導入前の課題
+                                </h3>
+                                <p class="text-sm text-text font-medium leading-relaxed">
+                                    出張買取の依頼を受けて訪問しても、商品価値がつかず空振りになるケースが多発。移動コストと人件費が経営を圧迫していた。
+                                </p>
+                            </div>
+
+                            <div class="flex-grow flex flex-col">
+                                <h3 class="flex items-center gap-2 text-lg font-bold text-secondary border-b-2 border-dashed border-secondary/30 pb-1 mb-4 inline-block self-start">
+                                    <span class="flex items-center justify-center w-5 h-5 bg-secondary text-white rounded-full text-xs font-black" style="font-family: 'Comic Sans MS', cursive;">✓</span>
+                                    導入効果とその後
+                                </h3>
+                                <div class="text-sm text-text leading-relaxed mb-6">
+                                    <p>
+                                        AIによる事前査定で、確度の高い案件のみオファーを出す方式へ変更。<span class="bg-yellow-100 font-bold px-1">無駄な訪問がゼロ</span>になり、仕入れの質が向上しました。
+                                        自治体公式ツール経由のため<span class="bg-yellow-100 font-bold px-1">お客様からの信頼度も抜群</span>。地域密着型のリサイクルビジネスとして、新しい成功モデルを確立しています。
+                                    </p>
+                                </div>
+                                
+                                <div class="flex justify-center items-center gap-4 mt-auto pt-4">
+                                    <div class="flex flex-col items-center justify-center w-32 h-32 emblem-bg relative">
+                                        <span class="text-[10px] font-bold text-text-dark/60 mt-2">買取成約率</span>
+                                        <span class="text-2xl font-black text-primary">90<span class="text-sm">%</span></span>
+                                        <span class="text-xs font-bold text-primary border-t border-primary/30 pt-1">超</span>
+                                    </div>
+                                    <div class="text-gold text-2xl animate-pulse">×</div>
+                                    <div class="flex flex-col items-center justify-center w-32 h-32 emblem-bg relative">
+                                        <span class="text-[10px] font-bold text-text-dark/60">粗利益</span>
+                                        <span class="text-2xl font-black text-secondary">1.5<span class="text-sm">倍</span></span>
+                                        <span class="text-xs font-bold text-secondary border-t border-secondary/30 pt-1">達成</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Footer CTA（TOPと統一） -->
+    <section class="bg-primary relative text-center overflow-hidden">
+        <div class="absolute inset-0 opacity-20 mix-blend-multiply" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noiseFilter\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noiseFilter)\'/%3E%3C/svg%3E');"></div>
+        
+        <div class="torn-paper-top" style="transform: rotate(180deg) scaleY(-1);"></div>
+
+        <div class="py-24 px-6 relative z-10">
+            <h2 class="text-3xl md:text-5xl font-black text-white mb-6 drop-shadow-md">
+                まずは無料相談から
+            </h2>
+            <p class="text-white/90 text-lg mb-10 max-w-2xl mx-auto font-medium">
+                現状の課題ヒアリングから、導入シミュレーションまで。<br>
+                専任のコンサルタントが丁寧にご案内します。
+            </p>
+            <a href="contact.html#form-section" class="inline-flex items-center gap-3 bg-[#FFFBF5] text-primary text-xl font-bold px-12 py-5 rounded-full shadow-2xl border-4 border-white/20 hover:scale-105 transition-all duration-300 group">
+                <i data-lucide="mail" class="w-6 h-6 group-hover:rotate-12 transition-transform"></i>
+                お問い合わせ・資料請求
+            </a>
+            <p class="mt-6 text-white/80 text-sm">
+                ※ 自治体様・企業様向けのサービスです。
+            </p>
+        </div>
+    </section>
+
+    <!-- Footer（TOPと統一） -->
+    <footer class="bg-text-dark text-white/60 py-12 text-sm border-t border-white/10 relative">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-white/10 rounded flex items-center justify-center text-white font-bold font-serif">R</div>
+                    <span class="text-white font-bold tracking-widest">AI REUSE NAVI</span>
+                </div>
+                <div class="flex gap-6">
+                    <a href="#" class="hover:text-gold transition-colors">運営会社</a>
+                    <a href="#" class="hover:text-gold transition-colors">プライバシーポリシー</a>
+                    <a href="#" class="hover:text-gold transition-colors">利用規約</a>
+                </div>
+                <div class="text-xs font-serif text-white/40">
+                    &copy; 2024 AI Reuse Navi. All Rights Reserved.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

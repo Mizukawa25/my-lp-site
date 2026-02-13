@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>【自費用】バス管理システム</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f1419;
+      --bg-card: #1a2332;
+      --accent: #e07c5a;
+      --accent-soft: rgba(224, 124, 90, 0.15);
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --border: #30363d;
+      --success: #3fb950;
+      --success-soft: rgba(63, 185, 80, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, var(--accent-soft), transparent);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ヘッダー */
+    header {
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1::before {
+      content: '';
+      width: 4px;
+      height: 1.2em;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .today {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* カード共通 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* 次の便 */
+    .next-bus {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .next-bus:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .next-bus:first-child {
+      padding-top: 0;
+    }
+
+    .next-bus-route {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .next-bus-time {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .next-bus-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .empty-state {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      padding: 12px 0;
+    }
+
+    /* 路線選択・時刻表 */
+    .route-select {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+      font-family: inherit;
+    }
+
+    .route-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .timetable-list {
+      list-style: none;
+    }
+
+    .timetable-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    .timetable-list li:last-child {
+      border-bottom: none;
+    }
+
+    .timetable-time {
+      font-weight: 600;
+      color: var(--accent);
+      min-width: 4em;
+    }
+
+    .timetable-dest {
+      color: var(--text-muted);
+    }
+
+    /* よく使う路線 */
+    .quick-routes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .quick-route-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      font-family: inherit;
+    }
+
+    .quick-route-btn:hover {
+      background: rgba(224, 124, 90, 0.25);
+      border-color: var(--accent);
+    }
+
+    /* メモ欄（自分用） */
+    .memo-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 14px;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .memo-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .memo-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* リンク */
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 20px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <a href="index.html" class="back-link">← トップへ</a>
+
+    <header>
+      <h1>【自費用】バス管理システム</h1>
+      <p class="today" id="today"></p>
+    </header>
+
+    <section class="card">
+      <h2 class="card-title">次の便</h2>
+      <div id="next-bus-list">
+        <div class="next-bus">
+          <div>
+            <div class="next-bus-route">A線 → 駅前方面</div>
+            <div class="next-bus-time">14:25</div>
+            <div class="next-bus-note">あと約12分</div>
+          </div>
+        </div>
+        <div class="next-bus">
+          <div>
+            <div class="next-bus-route">B線 → センター方面</div>
+            <div class="next-bus-time">14:40</div>
+            <div class="next-bus-note">あと約27分</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">よく使う路線</h2>
+      <div class="quick-routes">
+        <button type="button" class="quick-route-btn" data-route="A">A線 駅前</button>
+        <button type="button" class="quick-route-btn" data-route="B">B線 センター</button>
+        <button type="button" class="quick-route-btn" data-route="C">C線 病院</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">時刻表</h2>
+      <select class="route-select" id="route-select">
+        <option value="">路線を選択</option>
+        <option value="A">A線 駅前方面</option>
+        <option value="B">B線 センター方面</option>
+        <option value="C">C線 病院方面</option>
+      </select>
+      <ul class="timetable-list" id="timetable-list">
+        <li><span class="timetable-time">14:25</span><span class="timetable-dest">駅前</span></li>
+        <li><span class="timetable-time">14:55</span><span class="timetable-dest">駅前</span></li>
+        <li><span class="timetable-time">15:25</span><span class="timetable-dest">駅前</span></li>
+        <li><span class="timetable-time">15:55</span><span class="timetable-dest">駅前</span></li>
+      </ul>
+      <p class="empty-state" id="timetable-empty" style="display: none;">路線を選択すると時刻表を表示します。</p>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">メモ（自分用）</h2>
+      <textarea class="memo-textarea" id="memo" placeholder="運行メモ、遅延情報、覚え書きなど"></textarea>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var todayEl = document.getElementById('today');
+      if (todayEl) {
+        var d = new Date();
+        var options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+        todayEl.textContent = d.toLocaleDateString('ja-JP', options);
+      }
+
+      var memo = document.getElementById('memo');
+      if (memo) {
+        var saved = localStorage.getItem('menta-bus-memo');
+        if (saved) memo.value = saved;
+        memo.addEventListener('input', function () {
+          localStorage.setItem('menta-bus-memo', memo.value);
+        });
+      }
+
+      var routeSelect = document.getElementById('route-select');
+      var timetableList = document.getElementById('timetable-list');
+      var timetableEmpty = document.getElementById('timetable-empty');
+
+      var timetableData = {
+        A: [
+          { time: '14:25', dest: '駅前' },
+          { time: '14:55', dest: '駅前' },
+          { time: '15:25', dest: '駅前' },
+          { time: '15:55', dest: '駅前' },
+          { time: '16:25', dest: '駅前' }
+        ],
+        B: [
+          { time: '14:10', dest: 'センター' },
+          { time: '14:40', dest: 'センター' },
+          { time: '15:10', dest: 'センター' },
+          { time: '15:40', dest: 'センター' }
+        ],
+        C: [
+          { time: '14:00', dest: '病院' },
+          { time: '14:30', dest: '病院' },
+          { time: '15:00', dest: '病院' }
+        ]
+      };
+
+      function renderTimetable(routeKey) {
+        if (!routeKey || !timetableData[routeKey]) {
+          timetableList.style.display = 'none';
+          timetableEmpty.style.display = 'block';
+          return;
+        }
+        timetableEmpty.style.display = 'none';
+        timetableList.style.display = 'block';
+        timetableList.innerHTML = timetableData[routeKey].map(function (row) {
+          return '<li><span class="timetable-time">' + row.time + '</span><span class="timetable-dest">' + row.dest + '</span></li>';
+        }).join('');
+      }
+
+      if (routeSelect) {
+        routeSelect.addEventListener('change', function () {
+          renderTimetable(routeSelect.value);
+        });
+      }
+
+      document.querySelectorAll('.quick-route-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var route = btn.getAttribute('data-route');
+          if (routeSelect) {
+            routeSelect.value = route;
+            renderTimetable(route);
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

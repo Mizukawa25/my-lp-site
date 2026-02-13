@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>お問い合わせ・Q&A - AIリユースナビ</title>
+    
+    <!-- Google Fonts: Noto Sans JP, Yomogi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind Configuration（TOPと統一＋ページ用） -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#E65C00',
+                        'primary-light': '#FFA500',
+                        secondary: '#7A8C56',
+                        gold: '#C5A059',
+                        base: '#FFFBF5',
+                        text: '#4A4A4A',
+                        'text-dark': '#2E2E2E',
+                        line: '#06C755',
+                        'line-bg': '#89A9D5',
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        hand: ['"Yomogi"', 'cursive'],
+                    },
+                    backgroundImage: {
+                        'gradient-persimmon': 'linear-gradient(135deg, #E65C00 0%, #FFA500 100%)',
+                    },
+                    boxShadow: {
+                        'paper': '2px 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(197, 160, 89, 0.2)',
+                    },
+                    animation: {
+                        'spin-slow': 'spin 60s linear infinite',
+                        'wiggle': 'wiggle 3s ease-in-out infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- 全体質感：和紙テクスチャ（TOPと統一） --- */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.08;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            mix-blend-mode: multiply;
+        }
+
+        /* --- 手書き風マーカーアンダーライン（TOPと統一） --- */
+        .marker-underline {
+            position: relative;
+            display: inline-block;
+            z-index: 1;
+        }
+        .marker-underline::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: -5%;
+            width: 110%;
+            height: 12px;
+            background: rgba(255, 165, 0, 0.4);
+            border-radius: 20% 80% 20% 80%;
+            transform: rotate(-1deg);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- Q&A枠（コンテンツそのまま） --- */
+        .qa-border-box {
+            position: relative;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 16px;
+        }
+        .qa-border-box::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border: 2px solid #C5A059;
+            border-radius: 16px;
+            pointer-events: none;
+        }
+        .qa-border-box::after {
+            content: "";
+            position: absolute;
+            top: 6px; left: 6px; right: 6px; bottom: 6px;
+            border: 1px solid #C5A059;
+            border-radius: 12px;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* --- フォーム用グラスカード（コンテンツそのまま） --- */
+        .glass-form-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 12px;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.1);
+            padding: 8px;
+        }
+        
+        .glass-form-inner {
+            position: relative;
+            border: 2px solid #C5A059;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.6);
+            overflow: hidden;
+        }
+
+        .glass-form-inner::before {
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            right: 6px;
+            bottom: 6px;
+            border: 1px solid #C5A059;
+            border-radius: 6px;
+            opacity: 0.6;
+            pointer-events: none;
+            z-index: 20; 
+        }
+
+        .corner-deco {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            z-index: 30;
+        }
+        .corner-tl { top: -2px; left: -2px; border-top: 5px solid #C5A059; border-left: 5px solid #C5A059; }
+        .corner-tr { top: -2px; right: -2px; border-top: 5px solid #C5A059; border-right: 5px solid #C5A059; }
+        .corner-bl { bottom: -2px; left: -2px; border-bottom: 5px solid #C5A059; border-left: 5px solid #C5A059; }
+        .corner-br { bottom: -2px; right: -2px; border-bottom: 5px solid #C5A059; border-right: 5px solid #C5A059; }
+
+        /* --- ちぎった紙（TOPと同一） --- */
+        .torn-paper-top {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background-color: transparent;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z' fill='%23FFFBF5'/%3E%3C/svg%3E");
+            background-size: cover;
+            transform: rotate(180deg);
+        }
+        .torn-paper-bottom {
+            position: absolute;
+            bottom: -30px;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z' fill='%23FFFBF5'/%3E%3C/svg%3E");
+            background-size: cover;
+        }
+
+        .watercolor-bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(50px);
+            opacity: 0.4;
+            z-index: 0;
+            mix-blend-mode: multiply;
+        }
+
+        .required-badge {
+            font-family: 'Yomogi', cursive;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #7A8C56;
+            color: white;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 12px 4px 12px 4px;
+            transform: rotate(-2deg);
+            box-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .custom-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #4A4A4A;
+            border-radius: 4px;
+            padding: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 10;
+        }
+        .custom-input:focus {
+            outline: none;
+            border-color: #E65C00;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(230, 92, 0, 0.1);
+        }
+
+        .qa-icon-circle {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+        }
+        .qa-icon-circle::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            border: 2px solid #FF8C00;
+            border-radius: 50% 60% 50% 40% / 40% 50% 60% 50%;
+            transform: rotate(-10deg);
+        }
+
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #FFFBF5; }
+        ::-webkit-scrollbar-thumb { background: #C5A059; border-radius: 5px; }
+    </style>
+</head>
+<body class="font-sans text-text bg-base antialiased selection:bg-primary-light selection:text-white">
+
+    <!-- Header（TOPと統一・Q&Aをカレントに） -->
+    <header class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-orange-100/50 shadow-sm">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="ai-reuse-navi.html" class="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <div class="w-10 h-10 bg-gradient-persimmon rounded-tl-xl rounded-br-xl rounded-tr-md rounded-bl-md flex items-center justify-center text-white font-black transform -rotate-2 shadow-lg">R</div>
+                <span class="text-xl font-bold tracking-tight text-text-dark">AIリユースナビ</span>
+            </a>
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-text">
+                <a href="ai-reuse-navi.html#features" class="hover:text-primary transition-colors relative group">
+                    機能
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                </a>
+                <a href="case-studies.html" class="hover:text-primary transition-colors relative group">
+                    導入事例
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                </a>
+                <a href="contact.html" class="text-primary font-bold relative">
+                    Q&A
+                    <span class="absolute -bottom-1 left-0 w-full h-0.5 bg-primary"></span>
+                </a>
+                <a href="#form-section" class="bg-gradient-persimmon hover:opacity-90 text-white px-6 py-3 rounded-full transition-all shadow-paper transform hover:-translate-y-0.5 border-2 border-transparent">
+                    お問い合わせ
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 1. Hero Section -->
+    <section class="relative pt-36 pb-20 overflow-hidden">
+        <div class="absolute inset-0 opacity-15 pointer-events-none">
+             <svg width="100%" height="100%" viewBox="0 0 800 600">
+                <circle cx="100" cy="100" r="150" fill="none" stroke="#C5A059" stroke-width="0.5" stroke-dasharray="4 4" />
+                <path d="M600,100 Q700,50 750,150" fill="none" stroke="#7A8C56" stroke-width="1" stroke-linecap="round" />
+             </svg>
+        </div>
+
+        <div class="container mx-auto px-6 relative z-10 text-center">
+            <span class="absolute top-10 left-1/4 text-2xl text-gold animate-wiggle">✦</span>
+            <span class="absolute top-20 right-1/4 text-xl text-primary animate-float">★</span>
+            <span class="absolute bottom-0 left-1/3 text-sm text-gold/60">●</span>
+            <span class="absolute top-1/2 right-10 text-lg text-primary/30 rotate-12">●</span>
+
+            <span class="text-gold font-bold tracking-widest uppercase text-sm border-b border-gold pb-1 mb-6 inline-block">Q&A</span>
+            <h1 class="text-4xl md:text-5xl font-black leading-tight tracking-tight text-text-dark mb-8">
+                <span class="marker-underline text-text-dark">お問い合わせ</span>
+            </h1>
+            <p class="text-lg text-text leading-relaxed font-medium max-w-2xl mx-auto">
+                サービスに関するご質問や、導入のご相談など、<br>
+                まずはお気軽にお問い合わせください。
+            </p>
+        </div>
+        
+        <div class="torn-paper-bottom"></div>
+    </section>
+
+    <!-- 2. Q&A Section -->
+    <section class="py-24 bg-[#FFF8F0] relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-full h-full opacity-10 pointer-events-none">
+            <div class="watercolor-bg-blob w-96 h-96 bg-secondary top-10 right-10"></div>
+        </div>
+
+        <div class="container mx-auto px-6 max-w-5xl relative z-10">
+            <div class="flex flex-col md:flex-row items-baseline gap-4 mb-12 border-b border-dashed border-gold/30 pb-4">
+                <h2 class="text-4xl font-black text-text-dark tracking-tight">Q&A</h2>
+                <span class="text-lg font-bold text-primary font-hand tracking-widest">よくある質問</span>
+            </div>
+
+            <div class="qa-border-box">
+                <div class="grid md:grid-cols-2 gap-x-12 gap-y-10">
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="qa-icon-circle shrink-0">
+                                <span class="text-primary font-bold text-xl">Q</span>
+                            </div>
+                            <h3 class="font-bold text-text-dark pt-2">導入までの期間はどのくらいですか？</h3>
+                        </div>
+                        <div class="ml-[52px] bg-[#F9F5EF] p-4 rounded-lg rounded-tl-none text-sm leading-relaxed border border-stone-100">
+                            ご契約から最短1ヶ月で導入可能です。既存のLINE公式アカウントがある場合は、よりスムーズに連携を開始できます。
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="qa-icon-circle shrink-0">
+                                <span class="text-primary font-bold text-xl">Q</span>
+                            </div>
+                            <h3 class="font-bold text-text-dark pt-2">費用について教えてください。</h3>
+                        </div>
+                        <div class="ml-[52px] bg-[#F9F5EF] p-4 rounded-lg rounded-tl-none text-sm leading-relaxed border border-stone-100">
+                            自治体様の規模（人口）や導入機能によって異なります。詳細なシミュレーションを作成しますので、フォームよりお問い合わせください。
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="qa-icon-circle shrink-0">
+                                <span class="text-primary font-bold text-xl">Q</span>
+                            </div>
+                            <h3 class="font-bold text-text-dark pt-2">セキュリティ対策は万全ですか？</h3>
+                        </div>
+                        <div class="ml-[52px] bg-[#F9F5EF] p-4 rounded-lg rounded-tl-none text-sm leading-relaxed border border-stone-100">
+                            はい。LGWAN（総合行政ネットワーク）への対応や、データの暗号化など、自治体様向けの厳格なセキュリティ基準に準拠しています。
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="qa-icon-circle shrink-0">
+                                <span class="text-primary font-bold text-xl">Q</span>
+                            </div>
+                            <h3 class="font-bold text-text-dark pt-2">LINE公式アカウントは必須ですか？</h3>
+                        </div>
+                        <div class="ml-[52px] bg-[#F9F5EF] p-4 rounded-lg rounded-tl-none text-sm leading-relaxed border border-stone-100">
+                            はい、必要となります。アカウントをお持ちでない場合は、開設のサポートから運用のアドバイスまで一貫してご支援いたします。
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="qa-icon-circle shrink-0">
+                                <span class="text-primary font-bold text-xl">Q</span>
+                            </div>
+                            <h3 class="font-bold text-text-dark pt-2">独自の分別ルールに対応できますか？</h3>
+                        </div>
+                        <div class="ml-[52px] bg-[#F9F5EF] p-4 rounded-lg rounded-tl-none text-sm leading-relaxed border border-stone-100">
+                            可能です。地域ごとの分別ルールや収集カレンダーをAIに学習させ、カスタマイズして提供いたします。
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="qa-icon-circle shrink-0">
+                                <span class="text-primary font-bold text-xl">Q</span>
+                            </div>
+                            <h3 class="font-bold text-text-dark pt-2">導入後のサポート体制は？</h3>
+                        </div>
+                        <div class="ml-[52px] bg-[#F9F5EF] p-4 rounded-lg rounded-tl-none text-sm leading-relaxed border border-stone-100">
+                            専任のカスタマーサクセス担当がつきます。利用状況の分析レポート提出や、住民への周知活動のサポートも行います。
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        
+        <svg class="absolute bottom-0 left-0 w-full h-16 text-base" preserveAspectRatio="none" viewBox="0 0 1200 120" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,60 C150,120 350,0 600,60 C850,120 1050,0 1200,60 V120 H0 V60 Z" fill="currentColor"></path>
+        </svg>
+    </section>
+
+    <!-- 3. Form Section -->
+    <section id="form-section" class="py-24 bg-base relative">
+        <div class="absolute inset-0 opacity-5 pointer-events-none" style="background-image: radial-gradient(#4A4A4A 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+        <div class="container mx-auto px-6 max-w-3xl relative z-10">
+            
+            <div class="glass-form-card">
+                <div class="glass-form-inner p-8 md:p-12">
+                    <div class="corner-deco corner-tl"></div>
+                    <div class="corner-deco corner-tr"></div>
+                    <div class="corner-deco corner-bl"></div>
+                    <div class="corner-deco corner-br"></div>
+
+                    <div class="watercolor-bg-blob w-64 h-64 bg-orange-200 top-0 left-0"></div>
+                    <div class="watercolor-bg-blob w-48 h-48 bg-yellow-200 bottom-0 right-0"></div>
+
+                    <form class="relative z-10 space-y-8">
+                        <div class="text-center mb-8">
+                            <h2 class="text-2xl font-bold text-text-dark">お問い合わせフォーム</h2>
+                            <p class="text-sm text-text mt-2">下記フォームに必要事項をご記入ください。</p>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label for="organization" class="flex items-center gap-3 font-bold text-text-dark">
+                                会社・自治体名
+                                <span class="required-badge">必須</span>
+                            </label>
+                            <input type="text" id="organization" name="organization" class="custom-input" placeholder="例：〇〇市役所、株式会社〇〇">
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label for="name" class="flex items-center gap-3 font-bold text-text-dark">
+                                    お名前
+                                    <span class="required-badge">必須</span>
+                                </label>
+                                <input type="text" id="name" name="name" class="custom-input" placeholder="例：山田 太郎">
+                            </div>
+                            <div class="space-y-2">
+                                <label for="department" class="flex items-center gap-3 font-bold text-text-dark">
+                                    部署・役職
+                                    <span class="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded font-normal">任意</span>
+                                </label>
+                                <input type="text" id="department" name="department" class="custom-input" placeholder="例：環境課 係長">
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="email" class="flex items-center gap-3 font-bold text-text-dark">
+                                メールアドレス
+                                <span class="required-badge">必須</span>
+                            </label>
+                            <input type="email" id="email" name="email" class="custom-input" placeholder="例：yamada@example.com">
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="tel" class="flex items-center gap-3 font-bold text-text-dark">
+                                電話番号
+                                <span class="required-badge">必須</span>
+                            </label>
+                            <input type="tel" id="tel" name="tel" class="custom-input" placeholder="例：03-1234-5678">
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="message" class="flex items-center gap-3 font-bold text-text-dark">
+                                お問い合わせ内容
+                                <span class="required-badge">必須</span>
+                            </label>
+                            <textarea id="message" name="message" rows="6" class="custom-input resize-none" placeholder="ご質問やご相談内容をご記入ください。"></textarea>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-3 font-bold text-text-dark cursor-pointer">
+                                <input type="checkbox" name="download_materials" value="1" class="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary">
+                                <span>資料をダウンロード</span>
+                                <span class="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded font-normal">任意</span>
+                            </label>
+                        </div>
+
+                        <div class="pt-12 text-center relative">
+                            <div class="absolute left-4 md:left-10 top-1/2 -translate-y-full md:-translate-y-1/2 hidden sm:block transform -rotate-6">
+                                <span class="font-hand text-primary font-bold text-xl block mb-2 whitespace-nowrap">こちらから送信</span>
+                                <svg width="60" height="40" viewBox="0 0 100 50" fill="none" class="ml-8 text-primary">
+                                    <defs>
+                                        <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                            <polygon points="0 0, 10 3.5, 0 7" fill="#E65C00" />
+                                        </marker>
+                                    </defs>
+                                    <path d="M0 10 Q 50 40 90 20" stroke="currentColor" stroke-width="3" fill="none" marker-end="url(#arrowhead-orange)"/>
+                                </svg>
+                            </div>
+
+                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <div class="w-[280px] h-[70px] border border-dashed border-gold/50 rounded-full animate-pulse-slow"></div>
+                                <div class="w-[320px] h-[90px] border border-dashed border-gold/30 rounded-full animate-pulse-slow absolute" style="animation-delay: 1s;"></div>
+                            </div>
+
+                            <button type="submit" class="relative z-20 bg-gradient-persimmon text-white font-bold text-xl px-16 py-5 rounded-full shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 group">
+                                <span class="drop-shadow-sm">送信する</span>
+                                <i data-lucide="send" class="inline-block ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                            </button>
+                        </div>
+
+                        <p class="text-center text-xs text-text-dark/60 mt-4">
+                            <a href="#" class="underline hover:text-primary">プライバシーポリシー</a>に同意の上、送信してください。
+                        </p>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Footer CTA（TOPと統一） -->
+    <section class="bg-primary relative text-center overflow-hidden">
+        <div class="absolute inset-0 opacity-20 mix-blend-multiply" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noiseFilter\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noiseFilter)\'/%3E%3C/svg%3E');"></div>
+        
+        <div class="torn-paper-top" style="transform: rotate(180deg) scaleY(-1);"></div>
+
+        <div class="py-24 px-6 relative z-10">
+            <h2 class="text-3xl md:text-5xl font-black text-white mb-6 drop-shadow-md">
+                まずは無料相談から
+            </h2>
+            <p class="text-white/90 text-lg mb-10 max-w-2xl mx-auto font-medium">
+                現状の課題ヒアリングから、導入シミュレーションまで。<br>
+                専任のコンサルタントが丁寧にご案内します。
+            </p>
+            <a href="#form-section" class="inline-flex items-center gap-3 bg-[#FFFBF5] text-primary text-xl font-bold px-12 py-5 rounded-full shadow-2xl border-4 border-white/20 hover:scale-105 transition-all duration-300 group">
+                <i data-lucide="mail" class="w-6 h-6 group-hover:rotate-12 transition-transform"></i>
+                お問い合わせ・資料請求
+            </a>
+            <p class="mt-6 text-white/80 text-sm">
+                ※ 自治体様・企業様向けのサービスです。
+            </p>
+        </div>
+    </section>
+
+    <!-- Footer（TOPと統一） -->
+    <footer class="bg-text-dark text-white/60 py-12 text-sm border-t border-white/10 relative">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-white/10 rounded flex items-center justify-center text-white font-bold font-serif">R</div>
+                    <span class="text-white font-bold tracking-widest">AI REUSE NAVI</span>
+                </div>
+                <div class="flex gap-6">
+                    <a href="#" class="hover:text-gold transition-colors">運営会社</a>
+                    <a href="#" class="hover:text-gold transition-colors">プライバシーポリシー</a>
+                    <a href="#" class="hover:text-gold transition-colors">利用規約</a>
+                </div>
+                <div class="text-xs font-serif text-white/40">
+                    &copy; 2024 AI Reuse Navi. All Rights Reserved.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
