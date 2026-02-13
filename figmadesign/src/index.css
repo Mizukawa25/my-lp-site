@@ -1,0 +1,66 @@
+:root {
+  --blue-100: rgba(235, 239, 245, 1);
+  --blue-200: rgba(215, 223, 234, 1);
+  --blue-300: rgba(196, 207, 224, 1);
+  --blue-400: rgba(176, 191, 213, 1);
+  --blue-50: rgba(242, 245, 249, 1);
+  --blue-500: rgba(136, 159, 192, 1);
+  --blue-600: rgba(97, 127, 172, 1);
+  --blue-700: rgba(72, 97, 136, 1);
+  --blue-800: rgba(51, 69, 96, 1);
+  --blue-900: rgba(30, 41, 57, 1);
+  --green-100: rgba(215, 235, 232, 1);
+  --green-200: rgba(199, 227, 222, 1);
+  --green-300: rgba(183, 219, 213, 1);
+  --green-400: rgba(159, 207, 199, 1);
+  --green-50: rgba(239, 247, 246, 1);
+  --green-500: rgba(144, 199, 190, 1);
+  --green-600: rgba(111, 182, 170, 1);
+  --green-700: rgba(82, 162, 149, 1);
+  --green-800: rgba(65, 130, 119, 1);
+  --green-900: rgba(49, 97, 89, 1);
+  --lightblue-100: rgba(232, 242, 253, 1);
+  --lightblue-200: rgba(210, 230, 251, 1);
+  --lightblue-300: rgba(187, 217, 249, 1);
+  --lightblue-400: rgba(164, 204, 247, 1);
+  --lightblue-50: rgba(244, 249, 254, 1);
+  --lightblue-500: rgba(142, 191, 244, 1);
+  --lightblue-600: rgba(119, 179, 242, 1);
+  --lightblue-700: rgba(95, 165, 240, 1);
+  --lightblue-800: rgba(52, 141, 236, 1);
+  --lightblue-900: rgba(20, 117, 220, 1);
+  --orange-100: rgba(251, 231, 210, 1);
+  --orange-200: rgba(249, 219, 187, 1);
+  --orange-300: rgba(247, 207, 164, 1);
+  --orange-400: rgba(244, 195, 142, 1);
+  --orange-50: rgba(253, 243, 232, 1);
+  --orange-500: rgba(242, 183, 119, 1);
+  --orange-600: rgba(240, 171, 96, 1);
+  --orange-700: rgba(236, 147, 52, 1);
+  --orange-800: rgba(220, 124, 20, 1);
+  --orange-900: rgba(176, 99, 16, 1);
+  --red-100: rgba(250, 230, 233, 1);
+  --red-200: rgba(245, 204, 211, 1);
+  --red-300: rgba(239, 179, 189, 1);
+  --red-400: rgba(234, 153, 167, 1);
+  --red-50: rgba(252, 242, 244, 1);
+  --red-500: rgba(229, 128, 145, 1);
+  --red-600: rgba(224, 103, 123, 1);
+  --red-700: rgba(219, 79, 103, 1);
+  --red-800: rgba(210, 43, 71, 1);
+  --red-900: rgba(175, 36, 59, 1);
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
